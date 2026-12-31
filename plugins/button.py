@@ -61,6 +61,34 @@ def _real_file_name(raw_name, ext, fallback="video"):
         name = name[:-1].rstrip(" .")
     return name + suffix
 
+
+async def _remux_with_real_name(src_path, custom_file_name):
+    """Stream-copy remux with the real title in metadata.
+
+    Telegram can reuse a previously uploaded copy of the same file and
+    keep its old file name; a remuxed file is a new file, so the real
+    name sticks. Falls back to the original file on any failure.
+    """
+    try:
+        out_dir = os.path.join(os.path.dirname(src_path), "realname")
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, custom_file_name)
+        stem = os.path.splitext(custom_file_name)[0]
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", src_path,
+               "-map", "0", "-c", "copy",
+               "-metadata", f"title={stem}"]
+        if custom_file_name.lower().endswith(".mp4"):
+            cmd += ["-movflags", "+faststart"]
+        cmd.append(out_path)
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        await proc.communicate()
+        if proc.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            return out_path
+    except Exception as e:
+        logger.error(f"Remux for real name failed: {e}")
+    return src_path
+
 # Set up logging
 logging.basicConfig(level=logging.DEBUG,
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -121,13 +149,19 @@ async def youtube_dl_call_back(bot, update):
         logger.info(youtube_dl_url)
         logger.info(custom_file_name)
     else:
-        for entity in update.message.reply_to_message.entities:
-            if entity.type == "text_link":
-                youtube_dl_url = entity.url
-            elif entity.type == "url":
-                o = entity.offset
-                l = entity.length
-                youtube_dl_url = youtube_dl_url[o:o + l]
+        _m = re.match(r"^\s*(https?://\S+)\s+(.+?)\s*$", youtube_dl_url, re.S)
+        if _m and not _m.group(2).startswith("http"):
+            youtube_dl_url = _m.group(1)
+            custom_file_name = _real_file_name(_m.group(2), youtube_dl_ext)
+            _user_named = True
+        else:
+            for entity in update.message.reply_to_message.entities:
+                if entity.type == "text_link":
+                    youtube_dl_url = entity.url
+                elif entity.type == "url":
+                    o = entity.offset
+                    l = entity.length
+                    youtube_dl_url = youtube_dl_url[o:o + l]
 
     await update.message.edit_caption(
         caption=Translation.DOWNLOAD_START.format(custom_file_name)
@@ -243,6 +277,10 @@ async def youtube_dl_call_back(bot, update):
             await update.message.edit_caption(
                 caption=Translation.UPLOAD_START.format(custom_file_name)
             )
+            if _user_named:
+                description = os.path.splitext(custom_file_name)[0]
+            download_directory = await _remux_with_real_name(
+                download_directory, custom_file_name)
             start_time = time.time()
             if not await db.get_upload_as_doc(update.from_user.id):
                 thumbnail = await Gthumb01(bot, update)
