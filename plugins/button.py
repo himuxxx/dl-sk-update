@@ -19,6 +19,20 @@ from PIL import Image
 from plugins.functions.ran_text import random_char
 cookies_file = 'cookies.txt'
 
+def _cookies_args():
+    """Only pass --cookies when cookies.txt is a real Netscape cookie file.
+    An empty/missing file must not break every download."""
+    try:
+        if os.path.isfile(cookies_file) and os.path.getsize(cookies_file) > 0:
+            with open(cookies_file, "r", encoding="utf-8", errors="ignore") as _f:
+                _head = _f.read(200)
+            if "Netscape HTTP Cookie File" in _head or "\t" in _head:
+                return ["--cookies", cookies_file]
+    except Exception:
+        pass
+    return []
+
+
 import re
 from urllib.parse import unquote
 
@@ -135,7 +149,7 @@ async def youtube_dl_call_back(bot, update):
         "--embed-subs",
         "-f", f"{youtube_dl_format}bestvideo+bestaudio/best",
         "--hls-prefer-ffmpeg",
-        "--cookies", cookies_file,
+        *_cookies_args(),
         "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
         youtube_dl_url,
         "-o", download_directory
@@ -148,7 +162,7 @@ async def youtube_dl_call_back(bot, update):
             "--max-filesize", str(Config.TG_MAX_FILE_SIZE),
             "--bidi-workaround",
             "--extract-audio",
-            "--cookies", cookies_file,
+            *_cookies_args(),
             "--audio-format", youtube_dl_ext,
             "--audio-quality", youtube_dl_format,
             "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
