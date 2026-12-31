@@ -2,6 +2,7 @@
 
 
 import logging
+import re
 logging.basicConfig(level=logging.DEBUG,
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -123,13 +124,17 @@ async def echo(bot, update):
         logger.info(url)
         logger.info(file_name)
     else:
-        for entity in update.entities:
-            if entity.type == "text_link":
-                url = entity.url
-            elif entity.type == "url":
-                o = entity.offset
-                l = entity.length
-                url = url[o:o + l]
+        _m = re.match(r"^\s*(https?://\S+)\s+(.+?)\s*$", url, re.S)
+        if _m and not _m.group(2).startswith("http"):
+            url, file_name = _m.group(1), _m.group(2)
+        else:
+            for entity in update.entities:
+                if entity.type == "text_link":
+                    url = entity.url
+                elif entity.type == "url":
+                    o = entity.offset
+                    l = entity.length
+                    url = url[o:o + l]
     if Config.HTTP_PROXY != "":
         command_to_exec = [
             sys.executable, "-m", "yt_dlp",
