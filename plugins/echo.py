@@ -31,6 +31,20 @@ from plugins.database.add import AddUser
 from pyrogram.types import Thumbnail
 cookies_file = 'cookies.txt'
 
+def _cookies_args():
+    """Only pass --cookies when cookies.txt is a real Netscape cookie file.
+    An empty/missing file must not break every download."""
+    try:
+        if os.path.isfile(cookies_file) and os.path.getsize(cookies_file) > 0:
+            with open(cookies_file, "r", encoding="utf-8", errors="ignore") as _f:
+                _head = _f.read(200)
+            if "Netscape HTTP Cookie File" in _head or "\t" in _head:
+                return ["--cookies", cookies_file]
+    except Exception:
+        pass
+    return []
+
+
 
 
 @Client.on_message(filters.private & filters.regex(pattern=".*http.*"))
@@ -121,7 +135,7 @@ async def echo(bot, update):
             sys.executable, "-m", "yt_dlp",
             "--no-warnings",
             "--allow-dynamic-mpd",
-            "--cookies", cookies_file,
+            *_cookies_args(),
             "--no-check-certificate",
             "-j",
             url,
@@ -132,7 +146,7 @@ async def echo(bot, update):
             sys.executable, "-m", "yt_dlp",
             "--no-warnings",
             "--allow-dynamic-mpd",
-            "--cookies", cookies_file,
+            *_cookies_args(),
             "--no-check-certificate",
             "-j",
             url,
