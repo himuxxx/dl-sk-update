@@ -836,7 +836,7 @@ def download(url, custom_name, job_id=None):
             url, title, referer = resolved
             direct = True
     host = urlparse(url).netloc.lower()
-    if "vkuser" in host:
+    if "vkuser" in host or "okcdn" in host:
         direct = True
     if "frdl" in host or "flash-files" in host:
         resolved = resolve_xfilesharing(url)
@@ -1087,7 +1087,7 @@ async def _repo_progress(current, total, message, start):
 _SUPPORTED = ("pornmz", "hubdrive", "vidara", "brazz.", "xdl.", "howblogs",
               "jalshamoviez", "uplinks", "gdxshare", "techzed", "xozilla",
               "noodlemagazine", "xhamster", "xhms.pro", "xhday.com", "xhvid.com",
-              "wowxxx", "neporn", "pornone", "vkuser", "frdl", "flash-files", "porneec", "bindasmood", "uncut99",
+              "wowxxx", "neporn", "pornone", "vkuser", "okcdn", "frdl", "flash-files", "porneec", "bindasmood", "uncut99",
               "masafun", "aagmaal", "btspro", "filebin", "pixeldrain")
 
 def _supported(url):
