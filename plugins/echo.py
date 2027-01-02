@@ -703,7 +703,7 @@ def download_stream(url, out_path, referer=None, job_id=None, name=''):
         headers = {"User-Agent": ua, "Accept": "*/*"}
         if referer:
             headers["Referer"] = referer
-        with requests.get(url, headers=headers, stream=True, timeout=60) as r:
+        with requests.get(url, headers=headers, cookies=_COOKIES.get(url), stream=True, timeout=60) as r:
             r.raise_for_status()
             if "text/html" in r.headers.get("Content-Type", ""):
                 continue
@@ -742,8 +742,11 @@ def _run_ytdlp(cmd, job_id=None, name=""):
     return proc.returncode
 
 
+_COOKIES = {}
+
 def resolve_thepornbang(url):
-    r = requests.get(url, headers=_UA, timeout=30)
+    sess = requests.Session()
+    r = sess.get(url, headers=_UA, timeout=30)
     page = r.text
     streams = re.findall(r'https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*', page)
     links = re.findall(r'(https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*)', page)
