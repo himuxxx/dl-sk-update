@@ -770,6 +770,30 @@ def resolve_pornone(url):
     title = re.sub(r"\s*[\u2014-]\s*PornOne.*$", "", m.group(1)).strip() if m else "video"
     return best[0], title, url
 
+
+def resolve_xfilesharing(url):
+    sess = requests.Session()
+    r = sess.get(url, headers={"User-Agent": _UA}, timeout=30)
+    page = r.text
+    m = re.search(r"<title>(?:Download )?([^<]+)</title>", page, re.I)
+    title = m.group(1).strip() if m else "video"
+    fid = urlparse(url).path.strip("/").split("/")[-1]
+    for op in ("download2", "download1"):
+        try:
+            r2 = sess.post(r.url, data={"op": op, "id": fid, "rand": "",
+                           "referer": "", "method_free": "Free Download"},
+                           headers={"User-Agent": _UA, "Referer": r.url},
+                           timeout=30, allow_redirects=False)
+            loc = r2.headers.get("Location", "")
+            if loc and ".mp4" in loc:
+                return loc, title, url
+            links = re.findall(r'href="([^"]+\.mp4[^"]*)"', r2.text)
+            if links:
+                return links[0].replace("&amp;", "&"), title, url
+        except Exception:
+            pass
+    return None
+
 def download(url, custom_name, job_id=None):
     # xhcdn AV1 variant -> H264 variant (480p.av1.mp4.m3u8 -> 720p.mp4.m3u8)
     if "xhcdn" in url and ".av1" in url:
@@ -788,6 +812,10 @@ def download(url, custom_name, job_id=None):
             url, title, referer = resolved
             direct = True
     host = urlparse(url).netloc.lower()
+    if "frdl" in host or "flash-files" in host:
+        resolved = resolve_xfilesharing(url)
+        if resolved:
+            url, title, referer = resolved; direct = True
     if "pornone" in host:
         resolved = resolve_pornone(url)
         if resolved:
@@ -1033,7 +1061,7 @@ async def _repo_progress(current, total, message, start):
 _SUPPORTED = ("pornmz", "hubdrive", "vidara", "brazz.", "xdl.", "howblogs",
               "jalshamoviez", "uplinks", "gdxshare", "techzed", "xozilla",
               "noodlemagazine", "xhamster", "xhms.pro", "xhday.com", "xhvid.com",
-              "wowxxx", "neporn", "thepornbang", "pornone", "porneec", "bindasmood", "uncut99",
+              "wowxxx", "neporn", "thepornbang", "pornone", "frdl", "flash-files", "porneec", "bindasmood", "uncut99",
               "masafun", "aagmaal", "btspro", "filebin", "pixeldrain")
 
 def _supported(url):
