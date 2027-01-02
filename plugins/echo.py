@@ -744,7 +744,7 @@ def _run_ytdlp(cmd, job_id=None, name=""):
 def download(url, custom_name, job_id=None):
     # xhcdn AV1 variant -> H264 variant (480p.av1.mp4.m3u8 -> 720p.mp4.m3u8)
     if "xhcdn" in url and ".av1" in url:
-        url = url.replace(".av1.mp4.m3u8", ".mp4.m3u8")
+        url = url.replace(".av1.mp4.m3u8", ".h264.mp4.m3u8")
     referer = None
     title = None
     direct = False
