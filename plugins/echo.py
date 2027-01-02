@@ -685,6 +685,50 @@ def _is_real_media(path):
     except Exception:
         return False
 
+
+def _parallel_download(url, out_path, referer, job_id, name):
+    import concurrent.futures, threading
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "Accept": "*/*"}
+    if referer:
+        headers["Referer"] = referer
+    try:
+        r = requests.get(url, headers={**headers, "Range": "bytes=0-0"},
+                         cookies=_COOKIES.get(url), stream=True, timeout=30)
+        if r.status_code != 206 or "text/html" in r.headers.get("Content-Type", ""):
+            return False
+        total = int(r.headers.get("Content-Range", "/0").split("/")[-1] or 0)
+        r.close()
+    except Exception:
+        return False
+    if total < 20 * 1024 * 1024:
+        return False
+    parts = 8
+    chunk = total // parts
+    done = [0]; lock = threading.Lock(); t0 = time.time()
+    with open(out_path, "wb") as f:
+        f.truncate(total)
+    def fetch(i):
+        start = i * chunk
+        end = total - 1 if i == parts - 1 else (i + 1) * chunk - 1
+        with requests.get(url, headers={**headers, "Range": f"bytes={start}-{end}"},
+                          cookies=_COOKIES.get(url), stream=True, timeout=120) as r:
+            r.raise_for_status()
+            with open(out_path, "r+b") as f:
+                f.seek(start)
+                for data in r.iter_content(1024 * 1024):
+                    f.write(data)
+                    with lock:
+                        done[0] += len(data)
+                        if job_id:
+                            set_progress(job_id, "downloading", name, done[0], total,
+                                         done[0] / max(time.time() - t0, 0.1))
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=parts) as ex:
+            list(ex.map(fetch, range(parts)))
+    except Exception:
+        return False
+    return _is_real_media(out_path)
+
 def download_stream(url, out_path, referer=None, job_id=None, name=''):
     # Age yt-dlp + browser impersonation diye try (Cloudflare/referer check
     # bypass-e kaj kore), fail korle direct requests.
@@ -696,6 +740,8 @@ def download_stream(url, out_path, referer=None, job_id=None, name=''):
             cmd += ["--add-header", f"Referer:{referer}"]
         if _run_ytdlp(cmd, job_id, name) == 0 and _is_real_media(out_path):
             return out_path
+    if _parallel_download(url, out_path, referer, job_id, name):
+        return out_path
     # curl_cffi browser impersonation try
     try:
         from curl_cffi import requests as cffi_requests
