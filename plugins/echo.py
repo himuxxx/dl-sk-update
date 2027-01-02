@@ -429,7 +429,7 @@ def resolve_doodstream(url):
     return direct, _page_title(page), url
 
 _STREAMTAPE_HOSTS = ("streamtape.", "streamta.pe", "stape.", "streamtapeadblock", "tpead.", "tapead", "tapecontent.")
-_DOOD_HOSTS = ("dood.", "doodstream.", "d000d.", "d0000d.", "doodstream", "ds2play.", "doodplay.", "dsvplay.", "playmogo.", "my3cloud.")
+_DOOD_HOSTS = ("dood.", "doodstream.", "d000d.", "d0000d.", "doodstream", "ds2play.", "doodplay.", "dsvplay.", "playmogo.", "my3cloud.", "seen.st", "lulustream.", "luluvids.")
 
 
 def resolve_vidara(url):
@@ -741,6 +741,35 @@ def _run_ytdlp(cmd, job_id=None, name=""):
     _run_ytdlp.last_output = "".join(last_err)
     return proc.returncode
 
+
+def resolve_thepornbang(url):
+    r = requests.get(url, headers={"User-Agent": _UA}, timeout=30)
+    page = r.text
+    streams = re.findall(r'https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*', page)
+    links = re.findall(r'(https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*)', page)
+    if not links:
+        return None
+    links = [(u.replace("&amp;", "&"), int(q)) for u, q in links]
+    under = [x for x in links if x[1] <= 720]
+    best = max(under or links, key=lambda x: x[1])
+    m = re.search(r"<title>([^<]+)</title>", page, re.I)
+    title = m.group(1).strip() if m else "video"
+    return best[0], title, url
+
+
+def resolve_pornone(url):
+    r = requests.get(url, headers={"User-Agent": _UA}, timeout=30)
+    page = r.text
+    links = re.findall(r'(https?://[^"\' ]+/vid2/[^"\' ]+_(\d+)x(\d+)_[^"\' ]+\.mp4[^"\' ]*)', page)
+    if not links:
+        return None
+    links = [(u.replace("&amp;", "&"), int(h)) for u, w, h in links]
+    under = [x for x in links if x[1] <= 720]
+    best = max(under or links, key=lambda x: x[1])
+    m = re.search(r"<title>([^<]+)</title>", page, re.I)
+    title = re.sub(r"\s*[\u2014-]\s*PornOne.*$", "", m.group(1)).strip() if m else "video"
+    return best[0], title, url
+
 def download(url, custom_name, job_id=None):
     # xhcdn AV1 variant -> H264 variant (480p.av1.mp4.m3u8 -> 720p.mp4.m3u8)
     if "xhcdn" in url and ".av1" in url:
@@ -759,6 +788,14 @@ def download(url, custom_name, job_id=None):
             url, title, referer = resolved
             direct = True
     host = urlparse(url).netloc.lower()
+    if "pornone" in host:
+        resolved = resolve_pornone(url)
+        if resolved:
+            url, title, referer = resolved; direct = True
+    if "thepornbang" in host:
+        resolved = resolve_thepornbang(url)
+        if resolved:
+            url, title, referer = resolved; direct = True
     if any(h in host for h in _STREAMTAPE_HOSTS):
         resolved = resolve_streamtape(url)
         if resolved:
@@ -996,7 +1033,7 @@ async def _repo_progress(current, total, message, start):
 _SUPPORTED = ("pornmz", "hubdrive", "vidara", "brazz.", "xdl.", "howblogs",
               "jalshamoviez", "uplinks", "gdxshare", "techzed", "xozilla",
               "noodlemagazine", "xhamster", "xhms.pro", "xhday.com", "xhvid.com",
-              "wowxxx", "neporn", "porneec", "bindasmood", "uncut99",
+              "wowxxx", "neporn", "thepornbang", "pornone", "porneec", "bindasmood", "uncut99",
               "masafun", "aagmaal", "btspro", "filebin", "pixeldrain")
 
 def _supported(url):
