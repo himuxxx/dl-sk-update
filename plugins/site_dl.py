@@ -2,7 +2,7 @@
 import os, re, uuid, threading, subprocess, sys, json, time, random, string, asyncio
 from urllib.parse import urlparse, unquote, urljoin
 import requests
-from pyrogram import Client, filters
+from pyrogram import Client, filters, StopPropagation
 from pyrogram.types import Message
 
 DOWNLOAD_DIR = os.environ.get("DOWNLOAD_DIR", "/tmp/downloads")
@@ -617,7 +617,6 @@ async def site_dl(bot, message: Message):
     url = m.group(0)
     if not _supported(url):
         return  # ager echo handler handle korbe
-    message.stop_propagation()
     custom = text[m.end():].strip() or None
     job_id = uuid.uuid4().hex[:8]
     status = await message.reply_text("⏳ Download shuru hocche...")
@@ -643,7 +642,7 @@ async def site_dl(bot, message: Message):
     except Exception as e:
         task.cancel()
         await status.edit_text(f"❌ Error: {str(e)[-300:]}")
-        return
+        raise StopPropagation
     task.cancel()
     size_mb = round(os.path.getsize(path) / 1048576, 1)
     up_last = {"t": 0}
@@ -674,3 +673,4 @@ async def site_dl(bot, message: Message):
             os.remove(path)
         except Exception:
             pass
+    raise StopPropagation
