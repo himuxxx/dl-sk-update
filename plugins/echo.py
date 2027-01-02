@@ -743,7 +743,7 @@ def _run_ytdlp(cmd, job_id=None, name=""):
 
 
 def resolve_thepornbang(url):
-    r = requests.get(url, headers={"User-Agent": _UA}, timeout=30)
+    r = requests.get(url, headers=_UA, timeout=30)
     page = r.text
     streams = re.findall(r'https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*', page)
     links = re.findall(r'(https?://[^"\' ]+/get_stream/[^"\' ]+-(\d+)\.mp4[^"\' ]*)', page)
@@ -758,7 +758,7 @@ def resolve_thepornbang(url):
 
 
 def resolve_pornone(url):
-    r = requests.get(url, headers={"User-Agent": _UA}, timeout=30)
+    r = requests.get(url, headers=_UA, timeout=30)
     page = r.text
     links = re.findall(r'(https?://[^"\' ]+/vid2/[^"\' ]+_(\d+)x(\d+)_[^"\' ]+\.mp4[^"\' ]*)', page)
     if not links:
@@ -773,7 +773,7 @@ def resolve_pornone(url):
 
 def resolve_xfilesharing(url):
     sess = requests.Session()
-    r = sess.get(url, headers={"User-Agent": _UA}, timeout=30)
+    r = sess.get(url, headers=_UA, timeout=30)
     page = r.text
     m = re.search(r"<title>(?:Download )?([^<]+)</title>", page, re.I)
     title = m.group(1).strip() if m else "video"
@@ -782,7 +782,7 @@ def resolve_xfilesharing(url):
         try:
             r2 = sess.post(r.url, data={"op": op, "id": fid, "rand": "",
                            "referer": "", "method_free": "Free Download"},
-                           headers={"User-Agent": _UA, "Referer": r.url},
+                           headers={**_UA, "Referer": r.url},
                            timeout=30, allow_redirects=False)
             loc = r2.headers.get("Location", "")
             if loc and ".mp4" in loc:
