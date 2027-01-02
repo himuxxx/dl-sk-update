@@ -691,7 +691,7 @@ def download_stream(url, out_path, referer=None, job_id=None, name=''):
     if not re.search(r'\.(aspx|php)(\?|$)', url, re.I):
         cmd = [sys.executable, "-m", "yt_dlp", "--no-warnings", "--no-playlist",
                "-f", "bv*[vcodec^=avc1]+ba/b[vcodec^=avc1]/b",
-               "--impersonate", "chrome", "-o", out_path, url]
+               "--no-check-certificate", "--impersonate", "chrome", "-o", out_path, url]
         if referer:
             cmd += ["--add-header", f"Referer:{referer}"]
         if _run_ytdlp(cmd, job_id, name) == 0 and _is_real_media(out_path):
@@ -889,7 +889,7 @@ def download(url, custom_name, job_id=None):
         rc = 1
         for try_url in (xhamster_urls or [url]):
             cmd = [sys.executable, "-m", "yt_dlp", "--no-warnings", "--no-playlist",
-                   "--impersonate", "chrome", "-o", out_path, try_url]
+                   "--no-check-certificate", "--impersonate", "chrome", "-o", out_path, try_url]
             if ytdlp_format:
                 cmd[3:3] = ["-f", ytdlp_format]
             rc = _run_ytdlp(cmd, job_id, name)
