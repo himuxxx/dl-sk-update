@@ -1112,7 +1112,7 @@ async def site_dl_callback(bot, query):
             await message.reply_audio(mp3_path, caption=mp3_name, file_name=mp3_name,
                                       progress=_repo_progress, progress_args=(status, time.time()))
             os.remove(mp3_path)
-        elif mode == "file" or await _upload_as_doc(message):
+        elif mode == "file" or not await _upload_as_doc(message):
             await message.reply_document(path, caption=name, file_name=name,
                                          progress=_repo_progress, progress_args=(status, time.time()))
         elif name.lower().endswith((".mp4", ".mkv", ".webm", ".mov")):
