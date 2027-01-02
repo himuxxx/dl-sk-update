@@ -19,7 +19,8 @@ ffmpeg-python
 ffmpeg
 aiofiles
 pyromod
-yt-dlp[default]==2026.12.12
+yt-dlp[default,curl-cffi]==2026.12.12
 pytube
 flask
 gunicorn==20.1.0
+yt-dlp-ge
