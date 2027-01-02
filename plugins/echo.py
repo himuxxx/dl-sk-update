@@ -696,6 +696,27 @@ def download_stream(url, out_path, referer=None, job_id=None, name=''):
             cmd += ["--add-header", f"Referer:{referer}"]
         if _run_ytdlp(cmd, job_id, name) == 0 and _is_real_media(out_path):
             return out_path
+    # curl_cffi browser impersonation try
+    try:
+        from curl_cffi import requests as cffi_requests
+        headers = {"Accept": "*/*"}
+        if referer:
+            headers["Referer"] = referer
+        with cffi_requests.get(url, headers=headers, cookies=_COOKIES.get(url),
+                               impersonate="chrome", stream=True, timeout=60) as r:
+            if r.status_code == 200 and "text/html" not in r.headers.get("Content-Type", ""):
+                total = int(r.headers.get("Content-Length") or 0)
+                done = 0; t0 = time.time()
+                with open(out_path, "wb") as f:
+                    for chunk in r.iter_content(1024 * 1024):
+                        f.write(chunk); done += len(chunk)
+                        if job_id:
+                            set_progress(job_id, "downloading", name, done, total,
+                                         done / max(time.time()-t0, 0.1))
+                if _is_real_media(out_path):
+                    return out_path
+    except Exception:
+        pass
     # Kichu host (filebin) browser UA-te HTML verification page dey,
     # curl UA-te asol file dey — tai 2 rokom UA diye try.
     for ua in ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
@@ -1064,7 +1085,7 @@ async def _repo_progress(current, total, message, start):
 _SUPPORTED = ("pornmz", "hubdrive", "vidara", "brazz.", "xdl.", "howblogs",
               "jalshamoviez", "uplinks", "gdxshare", "techzed", "xozilla",
               "noodlemagazine", "xhamster", "xhms.pro", "xhday.com", "xhvid.com",
-              "wowxxx", "neporn", "thepornbang", "pornone", "frdl", "flash-files", "porneec", "bindasmood", "uncut99",
+              "wowxxx", "neporn", "pornone", "frdl", "flash-files", "porneec", "bindasmood", "uncut99",
               "masafun", "aagmaal", "btspro", "filebin", "pixeldrain")
 
 def _supported(url):
