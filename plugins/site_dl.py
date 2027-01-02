@@ -605,8 +605,11 @@ def _bar(pct):
     filled = int(pct / 10)
     return "█" * filled + "░" * (10 - filled)
 
+print("✅ site_dl plugin loaded")
+
 @Client.on_message(filters.private & filters.regex(r"https?://\S+"), group=-1)
 async def site_dl(bot, message: Message):
+    print("site_dl handler:", (message.text or "")[:80])
     text = message.text or ""
     m = re.search(r"https?://\S+", text)
     if not m:
@@ -625,9 +628,14 @@ async def site_dl(bot, message: Message):
             j = jobs.get(job_id)
             if not j or j["status"] in ("done", "error"):
                 return
-            label = "⬇️ Downloading" if j["status"] == "downloading" else "⏳ Processing"
-            txt = (f"{label}\n{j['name']}\n{_bar(j['percent'])} {j['percent']}%"
-                   f"\n{j['done_mb']} / {j['total_mb']} MB • {j['speed_mb']} MB/s")
+            label = "⬇️ **Downloading...**" if j["status"] == "downloading" else "⏳ **Processing...**"
+            eta = int((j["total_mb"] - j["done_mb"]) / j["speed_mb"]) if j["speed_mb"] else 0
+            txt = (f"{label}\n📁 {j['name']}\n{_bar(j['percent'])}"
+                   f"\n┣ 📦 Progress : {j['percent']}%"
+                   f"\n┣ ✅ Done : {j['done_mb']} MB"
+                   f"\n┣ 📁 Total : {j['total_mb']} MB"
+                   f"\n┣ 🚀 Speed : {j['speed_mb']} MB/s"
+                   f"\n┗ 🕒 Baki : ~{eta} sec")
             if txt != last["txt"]:
                 last["txt"] = txt
                 try:
@@ -651,11 +659,11 @@ async def site_dl(bot, message: Message):
         up_last["t"] = now
         pct = int(current * 100 / total) if total else 0
         try:
-            await status.edit_text(f"⬆️ Uploading Telegram-e\n{name}\n{_bar(pct)} {pct}%\n{round(current/1048576,1)} / {size_mb} MB")
+            await status.edit_text(f"⬆️ **Uploading Telegram-e...**\n📁 {name}\n{_bar(pct)}\n┣ 📦 Progress : {pct}%\n┗ ✅ Done : {round(current/1048576,1)} / {size_mb} MB")
         except Exception:
             pass
     try:
-        await status.edit_text(f"⬆️ Uploading Telegram-e\n{name}\n{size_mb} MB")
+        await status.edit_text(f"⬆️ **Uploading Telegram-e...**\n📁 {name}\n{size_mb} MB")
         if name.lower().endswith((".mp4", ".mkv", ".webm", ".mov")):
             await message.reply_video(path, caption=name, file_name=name,
                                       supports_streaming=True, progress=up_progress)
